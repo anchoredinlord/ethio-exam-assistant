@@ -1,0 +1,65 @@
+version: "3.9"
+
+# ── Ethio Exam Assistant — Local Development Stack ────────────────────────────
+#
+# Services:
+#   db    — PostgreSQL database
+#   app   — FastAPI backend
+#
+# Usage:
+#   docker compose up -d          # Start all services in background
+#   docker compose logs -f app    # Follow FastAPI logs
+#   docker compose down           # Stop and remove containers
+#   docker compose down -v        # Also remove the database volume (clean slate)
+
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: ethio_exam_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ethio_exam_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"           # Expose to host for direct DB access with pgAdmin/psql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI Application ─────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: ethio_exam_app
+    restart: unless-stopped
+    env_file:
+      - .env                  # Reads all configuration from .env
+    environment:
+      # Override DATABASE_URL to use the Docker service name instead of localhost
+      DATABASE_URL: postgresql+asyncpg://postgres:password@db:5432/ethio_exam_db
+      DATABASE_URL_SYNC: postgresql+psycopg2://postgres:password@db:5432/ethio_exam_db
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app                # Mount source code (comment out for production image)
+    command: >
+      sh -c "
+        alembic upgrade head &&
+        uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+
+volumes:
+  postgres_data:
+    driver: local
