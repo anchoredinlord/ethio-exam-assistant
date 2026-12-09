@@ -65,10 +65,12 @@ def _register_handlers(app: Application) -> None:
     from app.bot.handlers.start_handler import start_command, help_command
     from app.bot.handlers.menu_handler import handle_callback_query
     from app.bot.handlers.fallback_handler import unknown_command, unhandled_message
+    from app.bot.handlers.progress_handler import progress_command
 
     # Commands
-    app.add_handler(CommandHandler("start", start_command))
-    app.add_handler(CommandHandler("help",  help_command))
+    app.add_handler(CommandHandler("start",    start_command))
+    app.add_handler(CommandHandler("help",     help_command))
+    app.add_handler(CommandHandler("progress", progress_command))
 
     # All inline keyboard button presses come through one dispatcher
     # which routes by callback_data prefix

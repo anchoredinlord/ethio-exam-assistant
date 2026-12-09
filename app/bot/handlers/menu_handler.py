@@ -92,12 +92,11 @@ async def handle_callback_query(update: Update, context: ContextTypes.DEFAULT_TY
         await show_results(query, session_id)
 
     elif data.startswith("explain:"):
-        # Phase 4 — AI explanations (coming next)
-        await query.edit_message_text(
-            "🤖 AI explanations coming in Phase 4\\. Stay tuned\\!",
-            parse_mode=ParseMode.MARKDOWN_V2,
-            reply_markup=back_to_menu_keyboard(),
-        )
+        parts = data.split(":")           # ["explain", session_id, question_id]
+        session_id = int(parts[1])
+        question_id = int(parts[2])
+        from app.bot.handlers.explanation_handler import handle_explanation
+        await handle_explanation(query, session_id, question_id)
 
     else:
         logger.warning("unknown_callback_data", data=data, user_id=user_id)
@@ -135,7 +134,8 @@ async def _handle_menu_action(query, action: str) -> None:
         )
 
     elif action == "progress":
-        await _show_progress(query)
+        from app.bot.handlers.progress_handler import show_progress_callback
+        await show_progress_callback(query)
 
     elif action == "help":
         await query.edit_message_text(
