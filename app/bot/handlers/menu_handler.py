@@ -75,25 +75,26 @@ async def handle_callback_query(update: Update, context: ContextTypes.DEFAULT_TY
         await _handle_difficulty_selected(query, context, mode, subject, difficulty)
 
     elif data.startswith("answer:"):
-        # Phase 3 — quiz engine (not yet implemented)
-        await query.edit_message_text(
-            "⚙️ Quiz engine coming in Phase 3\\. Stay tuned\\!",
-            parse_mode=ParseMode.MARKDOWN_V2,
-            reply_markup=back_to_menu_keyboard(),
-        )
-
-    elif data.startswith("explain:"):
-        # Phase 4 — AI explanations (not yet implemented)
-        await query.edit_message_text(
-            "🤖 AI explanations coming in Phase 4\\. Stay tuned\\!",
-            parse_mode=ParseMode.MARKDOWN_V2,
-            reply_markup=back_to_menu_keyboard(),
-        )
+        parts = data.split(":")           # ["answer", session_id, option]
+        session_id = int(parts[1])
+        option = parts[2]
+        from app.bot.handlers.quiz_handler import handle_answer
+        await handle_answer(query, session_id, option)
 
     elif data.startswith("next:"):
-        # Phase 3 — next question (not yet implemented)
+        session_id = int(data.split(":")[1])
+        from app.bot.handlers.quiz_handler import send_next_question
+        await send_next_question(query, session_id)
+
+    elif data.startswith("results:"):
+        session_id = int(data.split(":")[1])
+        from app.bot.handlers.quiz_handler import show_results
+        await show_results(query, session_id)
+
+    elif data.startswith("explain:"):
+        # Phase 4 — AI explanations (coming next)
         await query.edit_message_text(
-            "⚙️ Quiz engine coming in Phase 3\\. Stay tuned\\!",
+            "🤖 AI explanations coming in Phase 4\\. Stay tuned\\!",
             parse_mode=ParseMode.MARKDOWN_V2,
             reply_markup=back_to_menu_keyboard(),
         )
@@ -160,24 +161,9 @@ async def _handle_difficulty_selected(
     query, context: ContextTypes.DEFAULT_TYPE,
     mode: str, subject: str, difficulty: str
 ) -> None:
-    """
-    Difficulty selected → start a quiz or exam session.
-    Quiz engine will be wired in Phase 3.
-    For now, confirm the selection.
-    """
-    diff_display = {"easy": "🟢 Easy", "medium": "🟡 Medium", "hard": "🔴 Hard"}.get(difficulty, difficulty)
-    safe_subject = subject.replace("-", "\\-")
-    safe_diff = diff_display.replace("-", "\\-")
-
-    await query.edit_message_text(
-        text=(
-            f"✅ Selected: *{safe_subject}* \\| *{safe_diff}*\n\n"
-            "⚙️ Quiz engine is being built in Phase 3\\. "
-            "Come back soon\\!"
-        ),
-        parse_mode=ParseMode.MARKDOWN_V2,
-        reply_markup=back_to_menu_keyboard(),
-    )
+    """Difficulty selected → start the quiz session."""
+    from app.bot.handlers.quiz_handler import start_quiz
+    await start_quiz(query, subject=subject, difficulty=difficulty, mode=mode)
 
 
 async def _show_progress(query) -> None:
