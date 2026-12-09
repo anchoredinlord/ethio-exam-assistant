@@ -49,11 +49,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             from app.bot.application import create_bot_application
             bot_app = create_bot_application()
 
-            # Initialize the Application (sets up the bot client)
             await bot_app.initialize()
+            await bot_app.start()
+
             app.state.bot_app = bot_app
 
-            # 3. Register webhook URL with Telegram
+            # Register webhook after bot is fully started
             if settings.webhook_base_url and "your-ngrok" not in settings.webhook_base_url:
                 await bot_app.bot.set_webhook(
                     url=settings.webhook_url,
@@ -68,7 +69,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                     reason="WEBHOOK_BASE_URL not configured — set it to your ngrok/server URL",
                 )
 
-            await bot_app.start()
             logger.info("telegram_bot_started")
 
         except Exception as exc:

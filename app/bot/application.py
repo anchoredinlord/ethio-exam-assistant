@@ -39,6 +39,10 @@ def create_bot_application() -> Application:
         ApplicationBuilder()
         .token(settings.telegram_bot_token)
         .concurrent_updates(False)
+        .connect_timeout(30)
+        .read_timeout(30)
+        .write_timeout(30)
+        .pool_timeout(30)
         .build()
     )
 

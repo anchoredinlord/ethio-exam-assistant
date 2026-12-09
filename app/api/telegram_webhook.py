@@ -50,10 +50,14 @@ async def telegram_webhook(request: Request) -> JSONResponse:
         # Get the bot application from FastAPI's app state
         bot_app = request.app.state.bot_app
 
+        if bot_app is None:
+            logger.error("webhook_received_but_bot_not_initialised")
+            return JSONResponse(content={"ok": True})
+
         # Deserialise into a telegram.Update object
         update = Update.de_json(data=data, bot=bot_app.bot)
 
-        # Dispatch to handlers (non-blocking — handlers run in background tasks)
+        # Dispatch to handlers
         await bot_app.process_update(update)
 
         logger.debug(
