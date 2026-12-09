@@ -1,14 +1,17 @@
 """
 FastAPI application entry point.
 
-This file:
-1. Creates the FastAPI app.
-2. Registers all API routers.
-3. Handles startup and shutdown lifecycle events.
-4. Sets up structured logging.
-
-We use the lifespan context manager (the modern FastAPI approach) rather
-than the deprecated @app.on_event decorators.
+Startup sequence:
+1. Logging is configured.
+2. FastAPI app is created.
+3. On lifespan start:
+   a. Database connectivity is verified.
+   b. The Telegram bot Application is created and stored on app.state.
+   c. The bot Application is initialised (connects to Telegram API).
+   d. The webhook URL is registered with Telegram.
+4. On lifespan shutdown:
+   d. The bot Application is shut down cleanly.
+   e. The database connection pool is disposed.
 """
 
 from contextlib import asynccontextmanager
@@ -20,56 +23,79 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.logging import get_logger, setup_logging
 from app.api.health import router as health_router
+from app.api.telegram_webhook import router as webhook_router
 
-# Initialise logging before anything else
 setup_logging()
 logger = get_logger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """
-    Application lifecycle manager.
+    """Application lifecycle: startup → serve → shutdown."""
 
-    Code before 'yield' runs at startup.
-    Code after 'yield' runs at shutdown.
-    """
-    # ── Startup ──────────────────────────────────────────────
-    logger.info(
-        "application_starting",
-        app=settings.app_name,
-        environment=settings.app_env,
-        debug=settings.debug,
-    )
+    # ── Startup ──────────────────────────────────────────────────────────────
+    logger.info("application_starting", env=settings.app_env)
 
-    # Verify database connectivity at startup
+    # 1. Verify database
     from app.database.connection import check_database_connection
-    db_ok = await check_database_connection()
-    if not db_ok:
-        logger.warning("database_not_reachable_at_startup")
-    else:
+    if await check_database_connection():
         logger.info("database_connected")
+    else:
+        logger.warning("database_unreachable_at_startup")
 
-    logger.info("application_ready", port=settings.api_port)
+    # 2. Create and initialise the Telegram bot application
+    if settings.telegram_bot_token and settings.telegram_bot_token != "YOUR_TELEGRAM_BOT_TOKEN_HERE":
+        try:
+            from app.bot.application import create_bot_application
+            bot_app = create_bot_application()
 
-    yield  # Application is now running and serving requests
+            # Initialize the Application (sets up the bot client)
+            await bot_app.initialize()
+            app.state.bot_app = bot_app
 
-    # ── Shutdown ─────────────────────────────────────────────
+            # 3. Register webhook URL with Telegram
+            if settings.webhook_base_url and "your-ngrok" not in settings.webhook_base_url:
+                await bot_app.bot.set_webhook(
+                    url=settings.webhook_url,
+                    secret_token=settings.webhook_secret,
+                    allowed_updates=["message", "callback_query"],
+                    drop_pending_updates=True,
+                )
+                logger.info("webhook_registered", url=settings.webhook_url)
+            else:
+                logger.warning(
+                    "webhook_not_registered",
+                    reason="WEBHOOK_BASE_URL not configured — set it to your ngrok/server URL",
+                )
+
+            await bot_app.start()
+            logger.info("telegram_bot_started")
+
+        except Exception as exc:
+            logger.error("telegram_bot_startup_failed", error=str(exc))
+            app.state.bot_app = None
+    else:
+        logger.warning("telegram_bot_token_not_set")
+        app.state.bot_app = None
+
+    logger.info("application_ready")
+
+    yield  # ── Serving ──────────────────────────────────────────────────────
+
+    # ── Shutdown ─────────────────────────────────────────────────────────────
     logger.info("application_shutting_down")
 
-    # Dispose of the database connection pool cleanly
+    if getattr(app.state, "bot_app", None):
+        await app.state.bot_app.stop()
+        await app.state.bot_app.shutdown()
+        logger.info("telegram_bot_stopped")
+
     from app.database.connection import engine
     await engine.dispose()
     logger.info("database_pool_closed")
 
 
 def create_app() -> FastAPI:
-    """
-    Create and configure the FastAPI application.
-
-    Using a factory function (instead of a module-level app) makes it
-    easier to create test instances with different configurations.
-    """
     app = FastAPI(
         title=settings.app_name,
         description=(
@@ -77,13 +103,11 @@ def create_app() -> FastAPI:
             "preparation platform via Telegram."
         ),
         version="1.0.0",
-        docs_url="/docs" if settings.is_development else None,  # Hide in production
+        docs_url="/docs" if settings.is_development else None,
         redoc_url="/redoc" if settings.is_development else None,
         lifespan=lifespan,
     )
 
-    # CORS — only needed if we add a web frontend later
-    # For now, allows all origins (fine for a Telegram bot backend)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -91,14 +115,11 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # ── Register routers ──────────────────────────────────────
+    # ── Routers ───────────────────────────────────────────────────────────────
     app.include_router(health_router)
-
-    # Telegram webhook router will be added in Phase 2
-    # app.include_router(webhook_router)
+    app.include_router(webhook_router)
 
     return app
 
 
-# The app instance that uvicorn imports
 app = create_app()
