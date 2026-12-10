@@ -92,8 +92,8 @@ async def start_quiz(query, subject: str, difficulty: str, mode: str = "practice
 async def handle_answer(query, session_id: int, selected_option: str) -> None:
     """
     Process a student's answer, record it, and show the result.
-    For practice mode: show correct/incorrect feedback immediately.
-    For exam mode: just advance without revealing the answer.
+    Practice mode: immediate correct/incorrect feedback.
+    Exam mode: silent advance, results at the end.
     """
     user_id_tg = query.from_user.id
 
@@ -105,9 +105,8 @@ async def handle_answer(query, session_id: int, selected_option: str) -> None:
                 return
 
             service = QuizService(session)
-
-            # Safety check: does this session belong to this user?
             quiz_session = await service.quiz_repo.get_session(session_id)
+
             if quiz_session is None or quiz_session.user_id != user.id:
                 await query.answer("Session not found. Please start a new quiz.")
                 return
@@ -116,14 +115,17 @@ async def handle_answer(query, session_id: int, selected_option: str) -> None:
                 await query.answer("This quiz is already finished.")
                 return
 
+            # Read session_type before closing the DB session
+            session_type = quiz_session.session_type
+
             result = await service.process_answer(
                 session_id=session_id,
                 user_id=user.id,
                 selected_option=selected_option,
             )
 
-        # ── Exam mode: no feedback, just go to next ──────────────────────────
-        if quiz_session.session_type == "exam":
+        # ── Exam mode: silent advance ─────────────────────────────────────────
+        if session_type == "exam":
             if result.is_last_question:
                 from app.bot.handlers.exam_handler import show_exam_results
                 await show_exam_results(query, session_id)
@@ -132,7 +134,7 @@ async def handle_answer(query, session_id: int, selected_option: str) -> None:
                 await handle_exam_next(query, session_id)
             return
 
-        # ── Practice mode: show feedback ─────────────────────────────────────
+        # ── Practice mode: immediate feedback ────────────────────────────────
         if result.is_correct:
             text = ANSWER_CORRECT.format(
                 option=_esc(result.correct_option),
@@ -148,7 +150,7 @@ async def handle_answer(query, session_id: int, selected_option: str) -> None:
             )
             keyboard = after_incorrect_keyboard(session_id, result.question_id)
 
-        # If last question, replace Next button with View Results
+        # Last question — replace Next with View Results
         if result.is_last_question:
             from telegram import InlineKeyboardButton
             if result.is_correct:
@@ -156,7 +158,6 @@ async def handle_answer(query, session_id: int, selected_option: str) -> None:
                     InlineKeyboardButton("📊 View Results", callback_data=f"results:{session_id}")
                 ]])
             else:
-                from app.bot.keyboards.main_menu import after_incorrect_keyboard as aik
                 rows = list(after_incorrect_keyboard(session_id, result.question_id).inline_keyboard)
                 rows[-1] = [InlineKeyboardButton("📊 View Results", callback_data=f"results:{session_id}")]
                 keyboard = InlineKeyboardMarkup(rows)

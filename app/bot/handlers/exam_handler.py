@@ -153,7 +153,28 @@ async def _show_exam_results(query, session_id: int, expired: bool = False) -> N
     try:
         async with get_db_session() as session:
             service = ExamService(session)
-            result = await service.complete_session(session_id)
+
+            # If already completed (e.g. double-tap), just re-fetch the data
+            quiz_session = await service.quiz_repo.get_session(session_id)
+            if quiz_session is None:
+                await query.answer("Session not found.")
+                return
+
+            if quiz_session.status != "completed":
+                result = await service.complete_session(session_id)
+            else:
+                # Already completed — rebuild result from stored data
+                from app.services.quiz_service import SessionResult
+                subject = await service.subject_repo.get_by_id(quiz_session.subject_id)
+                result = SessionResult(
+                    total=quiz_session.total_questions,
+                    correct=quiz_session.score,
+                    incorrect=quiz_session.total_questions - quiz_session.score,
+                    percentage=quiz_session.score_percentage,
+                    subject_name=subject.name if subject else "Unknown",
+                    difficulty=quiz_session.difficulty,
+                    session_id=session_id,
+                )
 
         prefix = EXAM_EXPIRED + "\n\n" if expired else ""
 
