@@ -43,14 +43,13 @@ def _esc(text: str) -> str:
 
 async def start_quiz(query, subject: str, difficulty: str, mode: str = "practice") -> None:
     """
-    Called when a student selects difficulty.
+    Called when a student selects difficulty for practice mode.
     Creates the session and sends the first question.
     """
     user_id_tg = query.from_user.id
 
     try:
         async with get_db_session() as session:
-            # Get the internal user ID
             from app.repositories.user_repository import UserRepository
             user = await UserRepository(session).get_by_telegram_id(user_id_tg)
             if user is None:
@@ -60,7 +59,6 @@ async def start_quiz(query, subject: str, difficulty: str, mode: str = "practice
                 )
                 return
 
-            time_limit = 30 if mode == "exam" else None
             service = QuizService(session)
 
             try:
@@ -68,8 +66,8 @@ async def start_quiz(query, subject: str, difficulty: str, mode: str = "practice
                     user_id=user.id,
                     subject_name=subject,
                     difficulty=difficulty,
-                    session_type=mode,
-                    time_limit_minutes=time_limit,
+                    session_type="practice",
+                    question_count=5,
                 )
             except ValueError as e:
                 if "No verified questions" in str(e):
@@ -127,9 +125,11 @@ async def handle_answer(query, session_id: int, selected_option: str) -> None:
         # ── Exam mode: no feedback, just go to next ──────────────────────────
         if quiz_session.session_type == "exam":
             if result.is_last_question:
-                await _show_results(query, session_id)
+                from app.bot.handlers.exam_handler import show_exam_results
+                await show_exam_results(query, session_id)
             else:
-                await _send_next_question_by_session_id(query, session_id)
+                from app.bot.handlers.exam_handler import handle_exam_next
+                await handle_exam_next(query, session_id)
             return
 
         # ── Practice mode: show feedback ─────────────────────────────────────
