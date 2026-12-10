@@ -127,3 +127,63 @@ def back_to_menu_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu")],
     ])
+
+
+# ── Exam-specific keyboards ────────────────────────────────────────────────────
+
+def exam_difficulty_keyboard(subject: str) -> InlineKeyboardMarkup:
+    """Difficulty keyboard for exam mode — includes Mixed option."""
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton("🟢 Easy",    callback_data=f"difficulty:exam:{subject}:easy"),
+            InlineKeyboardButton("🟡 Medium",  callback_data=f"difficulty:exam:{subject}:medium"),
+        ],
+        [
+            InlineKeyboardButton("🔴 Hard",    callback_data=f"difficulty:exam:{subject}:hard"),
+            InlineKeyboardButton("🎲 Mixed",   callback_data=f"difficulty:exam:{subject}:mixed"),
+        ],
+        [InlineKeyboardButton("🔙 Back", callback_data="menu:exam")],
+    ])
+
+
+def exam_answer_keyboard(session_id: int) -> InlineKeyboardMarkup:
+    """Answer buttons for exam mode — no feedback labels."""
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton("A", callback_data=f"answer:{session_id}:A"),
+            InlineKeyboardButton("B", callback_data=f"answer:{session_id}:B"),
+            InlineKeyboardButton("C", callback_data=f"answer:{session_id}:C"),
+            InlineKeyboardButton("D", callback_data=f"answer:{session_id}:D"),
+        ],
+    ])
+
+
+def exam_results_keyboard(session_id: int, subject: str) -> InlineKeyboardMarkup:
+    """Buttons shown on the exam results screen."""
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("📋 Review Answers",  callback_data=f"review:{session_id}:0")],
+        [InlineKeyboardButton("🔄 Retake Exam",     callback_data=f"subject:exam:{subject}")],
+        [InlineKeyboardButton("📊 View Progress",   callback_data="menu:progress")],
+        [InlineKeyboardButton("🏠 Main Menu",       callback_data="main_menu")],
+    ])
+
+
+def review_navigation_keyboard(session_id: int, current: int, total: int) -> InlineKeyboardMarkup:
+    """Previous/Next navigation for the post-exam review."""
+    buttons = []
+    nav_row = []
+
+    if current > 0:
+        nav_row.append(InlineKeyboardButton(
+            "◀️ Previous", callback_data=f"review:{session_id}:{current - 1}"
+        ))
+    if current < total - 1:
+        nav_row.append(InlineKeyboardButton(
+            "Next ▶️", callback_data=f"review:{session_id}:{current + 1}"
+        ))
+
+    if nav_row:
+        buttons.append(nav_row)
+
+    buttons.append([InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu")])
+    return InlineKeyboardMarkup(buttons)

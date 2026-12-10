@@ -91,6 +91,13 @@ async def handle_callback_query(update: Update, context: ContextTypes.DEFAULT_TY
         from app.bot.handlers.quiz_handler import show_results
         await show_results(query, session_id)
 
+    elif data.startswith("review:"):
+        parts = data.split(":")          # ["review", session_id, item_index]
+        session_id = int(parts[1])
+        item_index = int(parts[2])
+        from app.bot.handlers.exam_handler import show_review
+        await show_review(query, session_id, item_index)
+
     elif data.startswith("explain:"):
         parts = data.split(":")           # ["explain", session_id, question_id]
         session_id = int(parts[1])
@@ -132,7 +139,6 @@ async def _handle_menu_action(query, action: str) -> None:
             parse_mode=ParseMode.MARKDOWN_V2,
             reply_markup=subject_keyboard(mode="exam"),
         )
-
     elif action == "progress":
         from app.bot.handlers.progress_handler import show_progress_callback
         await show_progress_callback(query)
@@ -147,13 +153,18 @@ async def _handle_menu_action(query, action: str) -> None:
 
 async def _handle_subject_selected(query, mode: str, subject: str) -> None:
     """Show difficulty selection after subject is chosen."""
-    # Escape subject name for MarkdownV2
     safe_subject = subject.replace("-", "\\-").replace(".", "\\.")
+
+    if mode == "exam":
+        from app.bot.keyboards.main_menu import exam_difficulty_keyboard
+        keyboard = exam_difficulty_keyboard(subject)
+    else:
+        keyboard = difficulty_keyboard(subject=subject, mode=mode)
 
     await query.edit_message_text(
         text=SELECT_DIFFICULTY.format(subject=safe_subject),
         parse_mode=ParseMode.MARKDOWN_V2,
-        reply_markup=difficulty_keyboard(subject=subject, mode=mode),
+        reply_markup=keyboard,
     )
 
 
@@ -161,9 +172,13 @@ async def _handle_difficulty_selected(
     query, context: ContextTypes.DEFAULT_TYPE,
     mode: str, subject: str, difficulty: str
 ) -> None:
-    """Difficulty selected → start the quiz session."""
-    from app.bot.handlers.quiz_handler import start_quiz
-    await start_quiz(query, subject=subject, difficulty=difficulty, mode=mode)
+    """Difficulty selected → start the quiz or exam session."""
+    if mode == "exam":
+        from app.bot.handlers.exam_handler import start_exam
+        await start_exam(query, subject=subject, difficulty=difficulty)
+    else:
+        from app.bot.handlers.quiz_handler import start_quiz
+        await start_quiz(query, subject=subject, difficulty=difficulty, mode=mode)
 
 
 async def _show_progress(query) -> None:

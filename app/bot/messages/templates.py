@@ -199,3 +199,41 @@ SESSION_EXPIRED = (
 )
 
 ACTION_CANCELLED = "✅ Action cancelled\\. Use /start to return to the main menu\\."
+
+
+# ── Exam Simulation (additional templates) ────────────────────────────────────
+
+EXAM_QUESTION_FORMAT = (
+    "🎓 *Exam Mode* \\| Question {current} of {total}\n"
+    "📚 {subject} \\| ⏱ {time_remaining}\n\n"
+    "{question_text}\n\n"
+    "🅐 {option_a}\n"
+    "🅑 {option_b}\n"
+    "🅒 {option_c}\n"
+    "🅓 {option_d}"
+)
+
+EXAM_RESULTS = (
+    "🎓 *Exam Complete\\!*\n\n"
+    "📚 Subject: *{subject}*\n"
+    "❓ Questions: *{total}*\n"
+    "⏱ Time limit: *{time_limit} minutes*\n\n"
+    "📊 *Your Score:*\n"
+    "✅ Correct:   *{correct}/{total}*\n"
+    "❌ Incorrect: *{incorrect}/{total}*\n"
+    "🏆 Score:     *{percentage}%*\n\n"
+    "{feedback}\n\n"
+    "Tap *Review Answers* to see each question\\."
+)
+
+EXAM_REVIEW_ITEM = (
+    "{status} *Q{number}:* {question}\n"
+    "   Your answer: *{selected}*\n"
+    "   Correct:     *{correct}*\n"
+)
+
+EXAM_EXPIRED = (
+    "⏰ *Time's up\\!*\n\n"
+    "Your exam time has expired\\. "
+    "Here are your results based on questions answered so far\\."
+)
