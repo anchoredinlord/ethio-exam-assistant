@@ -76,7 +76,7 @@ async def _build_progress(telegram_id: int):
         total_sessions=total_sessions,
         total_attempted=total_attempted,
         total_correct=total_correct,
-        accuracy=overall_accuracy,
+        accuracy=_esc(f"{overall_accuracy}"),
     )
     text += "📚 *By Subject:*\n"
 
@@ -86,7 +86,7 @@ async def _build_progress(telegram_id: int):
             subject=_esc(subject_name),
             correct=p.total_correct,
             attempted=p.total_attempted,
-            accuracy=p.accuracy_pct,
+            accuracy=_esc(f"{p.accuracy_pct}"),
         )
 
     return text, back_to_menu_keyboard()

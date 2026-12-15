@@ -92,6 +92,14 @@ async def main():
     print("Toasts (invisible):", len(query.toasts))
     print("New messages:", len(query.message.sent))
 
+    # MarkdownV2 validation: every reserved '.' must be preceded by a backslash.
+    import re
+    bad = [t[:60] for t, _ in query.edits if re.search(r"(?<!\\)\.", t or "")]
+    if bad:
+        print("!!! MARKDOWNV2 VIOLATION — unescaped '.' found in:", bad)
+    else:
+        print("MarkdownV2 dot-escaping valid in all rendered screens")
+
     last_buttons = query.edits[-1][1] if query.edits else query.message.sent[-1][2] if query.message.sent else []
     print("Final screen buttons:", last_buttons)
     if not any("Review" in b for b in last_buttons):

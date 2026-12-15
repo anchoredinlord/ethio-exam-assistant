@@ -276,7 +276,7 @@ async def _show_results(query, session_id: int) -> None:
             correct=result.correct,
             total=result.total,
             incorrect=result.incorrect,
-            percentage=result.percentage,
+            percentage=_esc(f"{result.percentage}"),
             feedback=quiz_feedback(result.percentage),
         )
 

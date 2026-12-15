@@ -184,7 +184,7 @@ async def _show_exam_results(query, session_id: int, expired: bool = False) -> N
             time_limit=EXAM_TIME_LIMIT_MINUTES,
             correct=result.correct,
             incorrect=result.incorrect,
-            percentage=result.percentage,
+            percentage=_esc(f"{result.percentage}"),
             feedback=quiz_feedback(result.percentage),
         )
 
