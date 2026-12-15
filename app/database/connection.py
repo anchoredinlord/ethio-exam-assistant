@@ -36,7 +36,7 @@ engine = create_async_engine(
     pool_size=10,
     max_overflow=20,
     pool_pre_ping=True,
-    echo=settings.debug,  # Log all SQL in development; disable in production
+    echo=False,  # SQL echo is very noisy; set True temporarily only when debugging queries
 )
 
 # ── Session factory ───────────────────────────────────────────────────────────

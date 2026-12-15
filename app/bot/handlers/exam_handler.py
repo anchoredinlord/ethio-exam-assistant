@@ -188,11 +188,23 @@ async def _show_exam_results(query, session_id: int, expired: bool = False) -> N
             feedback=quiz_feedback(result.percentage),
         )
 
-        await query.edit_message_text(
-            text=text,
-            parse_mode=ParseMode.MARKDOWN_V2,
-            reply_markup=exam_results_keyboard(session_id, result.subject_name),
-        )
+        keyboard = exam_results_keyboard(session_id, result.subject_name)
+
+        try:
+            await query.edit_message_text(
+                text=text,
+                parse_mode=ParseMode.MARKDOWN_V2,
+                reply_markup=keyboard,
+            )
+        except Exception as edit_err:
+            # edit_message_text fails if the message hasn't changed
+            # Send a new message instead
+            logger.warning("edit_message_failed_sending_new", error=str(edit_err))
+            await query.message.reply_text(
+                text=text,
+                parse_mode=ParseMode.MARKDOWN_V2,
+                reply_markup=keyboard,
+            )
 
     except Exception as exc:
         logger.error("exam_results_error", error=str(exc), exc_info=True)

@@ -112,7 +112,14 @@ async def handle_answer(query, session_id: int, selected_option: str) -> None:
                 return
 
             if quiz_session.status != "active":
+                # Session already finished — show results instead of silent toast
+                session_type = quiz_session.session_type
                 await query.answer("This quiz is already finished.")
+                if session_type == "exam":
+                    from app.bot.handlers.exam_handler import show_exam_results
+                    await show_exam_results(query, session_id)
+                else:
+                    await show_results(query, session_id)
                 return
 
             # Read session_type before closing the DB session
