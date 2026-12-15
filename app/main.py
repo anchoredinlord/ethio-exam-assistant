@@ -54,15 +54,24 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
             app.state.bot_app = bot_app
 
-            # Register webhook after bot is fully started
+            # Register webhook after bot is fully started.
+            # Wrapped separately so a failed registration never prevents
+            # the bot from running — we can retry by restarting the server.
             if settings.webhook_base_url and "your-ngrok" not in settings.webhook_base_url:
-                await bot_app.bot.set_webhook(
-                    url=settings.webhook_url,
-                    secret_token=settings.webhook_secret,
-                    allowed_updates=["message", "callback_query"],
-                    drop_pending_updates=True,
-                )
-                logger.info("webhook_registered", url=settings.webhook_url)
+                try:
+                    await bot_app.bot.set_webhook(
+                        url=settings.webhook_url,
+                        secret_token=settings.webhook_secret,
+                        allowed_updates=["message", "callback_query"],
+                        drop_pending_updates=True,
+                    )
+                    logger.info("webhook_registered", url=settings.webhook_url)
+                except Exception as hook_exc:
+                    logger.error(
+                        "webhook_registration_failed",
+                        error=str(hook_exc),
+                        hint="Is cloudflared running? Update WEBHOOK_BASE_URL in .env with the current tunnel URL, then restart.",
+                    )
             else:
                 logger.warning(
                     "webhook_not_registered",
