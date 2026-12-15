@@ -40,6 +40,7 @@ from app.bot.messages.templates import (
     ADMIN_GEN_USAGE,
     ADMIN_GEN_STARTED,
     ADMIN_GEN_DONE,
+    ADMIN_GEN_ALL_DUPLICATES,
     ADMIN_GEN_FAILED,
     ADMIN_QUEUE_EMPTY,
     ADMIN_QUEUE_HEADER,
@@ -173,13 +174,20 @@ async def genquestions_command(update: Update, context: ContextTypes.DEFAULT_TYP
             )
             created += 1
 
-    await update.message.reply_text(
-        ADMIN_GEN_DONE.format(
-            created=created, skipped=skipped, rejected=rejected
-        ),
-        parse_mode=ParseMode.MARKDOWN_V2,
-        reply_markup=back_to_menu_keyboard(),
-    )
+    if created == 0 and skipped > 0 and rejected == 0:
+        await update.message.reply_text(
+            ADMIN_GEN_ALL_DUPLICATES,
+            parse_mode=ParseMode.MARKDOWN_V2,
+            reply_markup=back_to_menu_keyboard(),
+        )
+    else:
+        await update.message.reply_text(
+            ADMIN_GEN_DONE.format(
+                created=created, skipped=skipped, rejected=rejected
+            ),
+            parse_mode=ParseMode.MARKDOWN_V2,
+            reply_markup=back_to_menu_keyboard(),
+        )
     logger.info(
         "admin_generated_questions",
         subject=subject_name, topic=topic_name,

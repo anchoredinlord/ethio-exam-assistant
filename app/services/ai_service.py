@@ -12,6 +12,7 @@ Design rules enforced here:
 Swapping to a different AI provider later only requires changing this file.
 """
 
+import asyncio
 import time
 from typing import Optional
 
@@ -151,30 +152,48 @@ class AIService:
 
         prompt = _build_generation_prompt(subject, topic, difficulty, count)
 
-        try:
-            response = await client.chat.completions.create(
-                model=settings.groq_model,
-                messages=[
-                    {"role": "system", "content": _SYSTEM_PROMPT},
-                    {"role": "user", "content": prompt},
-                ],
-                max_tokens=2048,
-                temperature=0.4,
-            )
+        # Groq's free tier applies short rate-limit windows; retrying after a
+        # brief backoff absorbs most transient failures so a single 429 does
+        # not surface to the admin as a failed batch.
+        attempts = 3
+        raw = None
+        for attempt in range(1, attempts + 1):
+            try:
+                response = await client.chat.completions.create(
+                    model=settings.groq_model,
+                    messages=[
+                        {"role": "system", "content": _SYSTEM_PROMPT},
+                        {"role": "user", "content": prompt},
+                    ],
+                    max_tokens=2048,
+                    temperature=0.4,
+                )
+                raw = response.choices[0].message.content.strip()
+                break
+            except RateLimitError:
+                logger.warning(
+                    "groq_generation_rate_limited",
+                    attempt=attempt,
+                    backoff_seconds=5 * attempt,
+                )
+                if attempt < attempts:
+                    await asyncio.sleep(5 * attempt)
+            except Exception as exc:
+                logger.error("groq_generation_error", error=str(exc))
+                return None
 
-            raw = response.choices[0].message.content.strip()
-            questions = _parse_generated_questions(raw)
-
-            logger.info(
-                "groq_questions_generated",
-                subject=subject, topic=topic,
-                requested=count, parsed=len(questions),
-            )
-            return questions
-
-        except Exception as exc:
-            logger.error("groq_generation_error", error=str(exc))
+        if raw is None:
+            logger.error("groq_generation_exhausted_retries")
             return None
+
+        questions = _parse_generated_questions(raw)
+
+        logger.info(
+            "groq_questions_generated",
+            subject=subject, topic=topic,
+            requested=count, parsed=len(questions),
+        )
+        return questions
 
 
 def _build_explanation_prompt(

@@ -267,8 +267,17 @@ ADMIN_GEN_DONE = (
 )
 
 ADMIN_GEN_FAILED = (
-    "⚠️ Generation failed or returned no valid questions\\. "
-    "Try again with a smaller count or a broader topic\\."
+    "⚠️ Generation failed after retries — this is usually a temporary "
+    "Groq rate limit on the free tier\\.\n\n"
+    "Wait about a minute and try again, or request fewer questions "
+    "\\(e\\.g\\. count 3\\)\\."
+)
+
+ADMIN_GEN_ALL_DUPLICATES = (
+    "♻️ *No new questions stored\\.*\n\n"
+    "Every generated question already exists in this subject "
+    "\\(identical wording\\)\\.\n\n"
+    "Try a different topic or difficulty to get fresh questions\\."
 )
 
 ADMIN_QUEUE_EMPTY = (
