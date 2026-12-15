@@ -180,13 +180,39 @@ Key design decisions:
 ## Development Phases
 
 - [x] **Phase 1** — Foundation (FastAPI, PostgreSQL, SQLAlchemy, Alembic, models)
-- [ ] **Phase 2** — Telegram Bot Integration (/start, /help, keyboards)
-- [ ] **Phase 3** — Question Bank and Quiz Engine
-- [ ] **Phase 4** — Groq AI Integration (explanations + question generation)
-- [ ] **Phase 5** — Student Progress Tracking
-- [ ] **Phase 6** — Exam Simulation (timed exams)
-- [ ] **Phase 7** — Testing and QA
-- [ ] **Phase 8** — Production Deployment
+- [x] **Phase 2** — Telegram Bot Integration (/start, /help, keyboards)
+- [x] **Phase 3** — Question Bank and Quiz Engine
+- [x] **Phase 4** — Groq AI Integration (explanations + question generation)
+- [x] **Phase 5** — Student Progress + Exam Simulation (timed exams, review screens)
+- [x] **Phase 6** — Admin Commands (generation pipeline, review queue, stats)
+- [ ] **Phase 7** — Testing and QA (pytest suite)
+- [ ] **Phase 8** — Production Deployment (Render + Supabase)
+
+## Bot Commands
+
+Student commands:
+
+| Command | Description |
+|---|---|
+| `/start` | Register and show the main menu |
+| `/help` | Instructions for using the bot |
+| `/progress` | Learning statistics per subject |
+
+Admin commands (restricted via `ADMIN_TELEGRAM_IDS`):
+
+| Command | Description |
+|---|---|
+| `/genquestions SUBJECT \| TOPIC \| COUNT \| DIFFICULTY` | Draft AI-generated questions, stored unverified |
+| `/reviewqueue` | Browse unverified questions with Approve/Reject buttons |
+| `/verify <id>` | Approve a question — it becomes visible to students immediately |
+| `/reject <id>` | Reject a question — hidden from students and queue |
+| `/stats` | Platform-wide statistics |
+
+Question lifecycle: AI-generated questions are stored at generation time
+with `is_verified = false`; approving flips that flag on the same row —
+no re-insertion. Student quizzes select only `is_verified = true`
+questions, and scoring always reads `correct_option` from PostgreSQL,
+never from the AI.
 
 ---
 
