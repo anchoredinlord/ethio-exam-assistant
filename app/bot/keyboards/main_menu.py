@@ -187,3 +187,31 @@ def review_navigation_keyboard(session_id: int, current: int, total: int) -> Inl
 
     buttons.append([InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu")])
     return InlineKeyboardMarkup(buttons)
+
+
+# ── Admin review-queue keyboards ─────────────────────────────────────────────
+
+def queue_item_keyboard(question_id: int) -> InlineKeyboardMarkup:
+    """Approve / reject buttons for one queued question."""
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton("✅ Approve", callback_data=f"verify_q:{question_id}"),
+        InlineKeyboardButton("🗑 Reject",  callback_data=f"reject_q:{question_id}"),
+    ]])
+
+
+def queue_navigation_keyboard(offset: int, page_size: int, total: int) -> InlineKeyboardMarkup:
+    """Older / Newer paging for the review queue, shown once at the bottom."""
+    rows = []
+    nav = []
+    if offset > 0:
+        nav.append(InlineKeyboardButton(
+            "◀ Newer", callback_data=f"queue:{max(0, offset - page_size)}"
+        ))
+    if offset + page_size < total:
+        nav.append(InlineKeyboardButton(
+            "Older ▶", callback_data=f"queue:{offset + page_size}"
+        ))
+    if nav:
+        rows.append(nav)
+    rows.append([InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu")])
+    return InlineKeyboardMarkup(rows)

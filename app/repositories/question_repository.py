@@ -84,6 +84,69 @@ class QuestionRepository:
         )
         return result.scalar_one()
 
+    async def list_unverified(
+        self, subject_id: int | None = None, limit: int = 3, offset: int = 0
+    ) -> list[Question]:
+        """Return unverified questions (newest first) for the review queue."""
+        query = (
+            select(Question)
+            .options(selectinload(Question.subject))
+            .where(
+                Question.is_verified == False,  # noqa: E712
+                Question.is_active == True,      # noqa: E712
+            )
+        )
+        if subject_id is not None:
+            query = query.where(Question.subject_id == subject_id)
+        query = query.order_by(Question.created_at.desc()).limit(limit).offset(offset)
+        result = await self.session.execute(query)
+        return list(result.scalars().all())
+
+    async def count_unverified(self, subject_id: int | None = None) -> int:
+        query = select(func.count(Question.id)).where(
+            Question.is_verified == False,  # noqa: E712
+            Question.is_active == True,      # noqa: E712
+        )
+        if subject_id is not None:
+            query = query.where(Question.subject_id == subject_id)
+        result = await self.session.execute(query)
+        return result.scalar_one()
+
+    async def get_unverified(self, question_id: int) -> Optional[Question]:
+        """Return a question only if it exists and is still awaiting review."""
+        result = await self.session.execute(
+            select(Question)
+            .options(selectinload(Question.subject))
+            .where(
+                Question.id == question_id,
+                Question.is_verified == False,  # noqa: E712
+                Question.is_active == True,      # noqa: E712
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def set_verified(self, question: Question) -> None:
+        """Approve a question — it becomes visible to students immediately."""
+        question.is_verified = True
+        await self.session.flush()
+        logger.info("question_verified", question_id=question.id)
+
+    async def deactivate(self, question: Question) -> None:
+        """Reject a question — hidden from students and from the queue."""
+        question.is_active = False
+        await self.session.flush()
+        logger.info("question_rejected", question_id=question.id)
+
+    async def exists_text(self, subject_id: int, question_text: str) -> bool:
+        """Check for an existing question with identical text (duplicate guard)."""
+        result = await self.session.execute(
+            select(func.count(Question.id)).where(
+                Question.subject_id == subject_id,
+                func.lower(Question.question_text) == question_text.strip().lower(),
+            )
+        )
+        return result.scalar_one() > 0
+
     async def create(
         self,
         subject_id: int,

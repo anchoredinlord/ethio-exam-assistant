@@ -44,6 +44,24 @@ class SubjectRepository:
         )
         return list(result.scalars().all())
 
+    async def create_topic_row(self, subject_id: int, name: str):
+        """Create (or fetch) a topic row, used to tag AI-generated questions."""
+        from app.models.topic import Topic
+        from sqlalchemy import select
+        result = await self.session.execute(
+            select(Topic).where(
+                Topic.subject_id == subject_id,
+                Topic.name == name,
+            )
+        )
+        existing = result.scalar_one_or_none()
+        if existing:
+            return existing
+        topic = Topic(subject_id=subject_id, name=name, is_active=True)
+        self.session.add(topic)
+        await self.session.flush()
+        return topic
+
     async def create_subject(self, name: str, description: str = "") -> Subject:
         """Create a new subject (admin operation)."""
         subject = Subject(name=name, description=description)

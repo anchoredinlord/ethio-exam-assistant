@@ -237,3 +237,78 @@ EXAM_EXPIRED = (
     "Your exam time has expired\\. "
     "Here are your results based on questions answered so far\\."
 )
+
+
+# ── Admin commands ────────────────────────────────────────────────────────────
+
+ADMIN_ONLY = (
+    "🔒 This command is for administrators only\\."
+)
+
+ADMIN_GEN_USAGE = (
+    "🛠 *Generate Questions*\n\n"
+    "Usage:\n"
+    "/genquestions SUBJECT \\| TOPIC \\| COUNT \\| DIFFICULTY\n\n"
+    "Example:\n"
+    "/genquestions Biology \\| Cell Division \\| 5 \\| medium\n\n"
+    "Questions are created as *unverified* — review them with /reviewqueue "
+    "before students can see them\\."
+)
+
+ADMIN_GEN_STARTED = "🤖 Generating {count} {subject} questions on {topic}\\.\\.\\."
+
+ADMIN_GEN_DONE = (
+    "✅ *Generation complete*\n\n"
+    "Created: *{created}* question\\(s\\)\n"
+    "Skipped duplicates: *{skipped}*\n"
+    "Rejected by format check: *{rejected}*\n\n"
+    "All created questions are *unverified*\\. "
+    "Use /reviewqueue to review and approve them\\."
+)
+
+ADMIN_GEN_FAILED = (
+    "⚠️ Generation failed or returned no valid questions\\. "
+    "Try again with a smaller count or a broader topic\\."
+)
+
+ADMIN_QUEUE_EMPTY = (
+    "📭 *Review queue is empty\\.*\n\n"
+    "Generate new questions with /genquestions\\."
+)
+
+ADMIN_QUEUE_HEADER = "🛠 *Review Queue — {shown} of {total} unverified*\n\n"
+
+ADMIN_QUEUE_ITEM = (
+    "{index}\\. *{question}*\n"
+    "🅐 {a}\n🅑 {b}\n🅒 {c}\n🅓 {d}\n"
+    "✅ Correct: {correct} \\| ⚡ {difficulty} \\| 📚 {subject}\n"
+    "📖 {explanation}\n\n"
+)
+
+ADMIN_QUEUE_FOOTER = (
+    "Approve or reject each question below\\. "
+    "Approved questions immediately become visible to students\\."
+)
+
+ADMIN_VERIFIED = (
+    "✅ Question {qid} approved and published to students\\."
+)
+
+ADMIN_REJECTED = (
+    "🗑 Question {qid} rejected and deactivated\\."
+)
+
+ADMIN_MISSING_Q = (
+    "⚠️ Question {qid} was not found or is already reviewed\\."
+)
+
+ADMIN_STATS = (
+    "📈 *Platform Statistics*\n\n"
+    "👥 Users: *{users}*\n"
+    "❓ Questions verified: *{verified}*\n"
+    "🕐 Questions awaiting review: *{unverified}*\n"
+    "🗂 Quiz sessions: *{sessions}*\n"
+    "✍️ Answers recorded: *{answers}*\n"
+    "🤖 AI explanations logged: *{ai_logs}*\n\n"
+    "📚 *Per subject \\(verified questions\\):*\n{per_subject}"
+)
