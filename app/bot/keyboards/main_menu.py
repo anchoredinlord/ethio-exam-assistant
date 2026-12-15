@@ -191,11 +191,15 @@ def review_navigation_keyboard(session_id: int, current: int, total: int) -> Inl
 
 # ── Admin review-queue keyboards ─────────────────────────────────────────────
 
-def queue_item_keyboard(question_id: int) -> InlineKeyboardMarkup:
-    """Approve / reject buttons for one queued question."""
+def queue_item_keyboard(question_id: int, offset: int = 0) -> InlineKeyboardMarkup:
+    """Approve / reject buttons for one queued question.
+
+    The callback carries the queue offset the button was rendered on so the
+    page can be re-rendered right where the admin was reviewing.
+    """
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("✅ Approve", callback_data=f"verify_q:{question_id}"),
-        InlineKeyboardButton("🗑 Reject",  callback_data=f"reject_q:{question_id}"),
+        InlineKeyboardButton("✅ Approve", callback_data=f"verify_q:{question_id}:{offset}"),
+        InlineKeyboardButton("🗑 Reject",  callback_data=f"reject_q:{question_id}:{offset}"),
     ]])
 
 

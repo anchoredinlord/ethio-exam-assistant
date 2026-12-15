@@ -99,12 +99,16 @@ async def handle_callback_query(update: Update, context: ContextTypes.DEFAULT_TY
         await show_review(query, session_id, item_index)
 
     elif data.startswith("verify_q:"):
+        parts = data.split(":")          # ["verify_q", question_id, offset?]
+        offset = int(parts[2]) if len(parts) > 2 else 0
         from app.bot.handlers.admin_handler import approve_question
-        await approve_question(query, int(data.split(":")[1]))
+        await approve_question(query, int(parts[1]), offset)
 
     elif data.startswith("reject_q:"):
+        parts = data.split(":")          # ["reject_q", question_id, offset?]
+        offset = int(parts[2]) if len(parts) > 2 else 0
         from app.bot.handlers.admin_handler import reject_question
-        await reject_question(query, int(data.split(":")[1]))
+        await reject_question(query, int(parts[1]), offset)
 
     elif data.startswith("queue:"):
         from app.bot.handlers.admin_handler import show_queue_callback

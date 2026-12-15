@@ -233,7 +233,11 @@ async def _render_queue(send, offset: int) -> None:
     text += ADMIN_QUEUE_FOOTER
 
     from telegram import InlineKeyboardMarkup
-    rows = [row for q in items for row in queue_item_keyboard(q.id).inline_keyboard]
+    rows = [
+        row
+        for q in items
+        for row in queue_item_keyboard(q.id, offset).inline_keyboard
+    ]
     rows += queue_navigation_keyboard(offset, QUEUE_PAGE_SIZE, total).inline_keyboard
 
     await send(
@@ -245,34 +249,51 @@ async def _render_queue(send, offset: int) -> None:
 
 # ── Approve / Reject ─────────────────────────────────────────────────────────
 
-async def approve_question(query, question_id: int) -> None:
+async def approve_question(query, question_id: int, offset: int = 0) -> None:
     async with get_db_session() as session:
-        q = await QuestionRepository(session).get_unverified(question_id)
+        repo = QuestionRepository(session)
+        q = await repo.get_unverified(question_id)
         if q is None:
             await query.answer(f"Question {question_id} not found or already reviewed.")
             return
-        await QuestionRepository(session).set_verified(q)
+        await repo.set_verified(q)
     await query.answer(f"Question {question_id} approved.")
-    await query.edit_message_text(
-        ADMIN_VERIFIED.format(qid=question_id),
-        parse_mode=ParseMode.MARKDOWN_V2,
-        reply_markup=back_to_menu_keyboard(),
-    )
+    await _refresh_queue(query, offset)
 
 
-async def reject_question(query, question_id: int) -> None:
+async def reject_question(query, question_id: int, offset: int = 0) -> None:
     async with get_db_session() as session:
-        q = await QuestionRepository(session).get_unverified(question_id)
+        repo = QuestionRepository(session)
+        q = await repo.get_unverified(question_id)
         if q is None:
             await query.answer(f"Question {question_id} not found or already reviewed.")
             return
-        await QuestionRepository(session).deactivate(q)
+        await repo.deactivate(q)
     await query.answer(f"Question {question_id} rejected.")
-    await query.edit_message_text(
-        ADMIN_REJECTED.format(qid=question_id),
-        parse_mode=ParseMode.MARKDOWN_V2,
-        reply_markup=back_to_menu_keyboard(),
-    )
+    await _refresh_queue(query, offset)
+
+
+async def _refresh_queue(query, offset: int) -> None:
+    """Re-render the review queue in place after an approve/reject action."""
+    async with get_db_session() as session:
+        remaining = await QuestionRepository(session).count_unverified()
+
+    if remaining == 0:
+        await query.edit_message_text(
+            ADMIN_QUEUE_EMPTY,
+            parse_mode=ParseMode.MARKDOWN_V2,
+            reply_markup=back_to_menu_keyboard(),
+        )
+        return
+
+    # Keep the page clamped to the shrunken queue.
+    async with get_db_session() as session:
+        repo = QuestionRepository(session)
+        page = await repo.list_unverified(limit=QUEUE_PAGE_SIZE, offset=offset)
+        if not page and offset > 0:
+            offset = max(0, offset - QUEUE_PAGE_SIZE)
+
+    await _render_queue(query.edit_message_text, offset=offset)
 
 
 async def verify_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
