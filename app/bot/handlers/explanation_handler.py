@@ -35,9 +35,14 @@ def _esc(text: str) -> str:
     return "".join(f"\\{c}" if c in special else c for c in str(text))
 
 
-async def handle_explanation(query, session_id: int, question_id: int) -> None:
+async def handle_explanation(query, session_id: int, question_id: int, review_index: int | None = None) -> None:
     """
     Generate and send an AI explanation for a wrong answer.
+
+    review_index is set when the request comes from the exam review screen;
+    the explanation then offers a 'Back to Review' button that reopens the
+    same review page. Without it (practice mode) the usual next-question
+    keyboard is shown.
     """
     # 1. Immediately acknowledge with a loading message
     await query.edit_message_text(
@@ -119,17 +124,30 @@ async def handle_explanation(query, session_id: int, question_id: int) -> None:
         await query.edit_message_text(
             text=text,
             parse_mode=ParseMode.MARKDOWN_V2,
-            reply_markup=after_explanation_keyboard(session_id),
+            reply_markup=_after_keyboard(session_id, review_index),
         )
 
     except Exception as exc:
         logger.error("explanation_handler_error", error=str(exc), exc_info=True)
-        await _send_error(query, session_id)
+        await _send_error(query, session_id, review_index)
 
 
-async def _send_error(query, session_id: int) -> None:
+def _after_keyboard(session_id: int, review_index: int | None):
+    """Explanation footer keyboard: back to exam review, or next question."""
+    if review_index is not None:
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+        return InlineKeyboardMarkup([[
+            InlineKeyboardButton(
+                "📋 Back to Review",
+                callback_data=f"review:{session_id}:{review_index}",
+            )
+        ]])
+    return after_explanation_keyboard(session_id)
+
+
+async def _send_error(query, session_id: int, review_index: int | None = None) -> None:
     await query.edit_message_text(
         text=EXPLANATION_ERROR,
         parse_mode=ParseMode.MARKDOWN_V2,
-        reply_markup=after_explanation_keyboard(session_id),
+        reply_markup=_after_keyboard(session_id, review_index),
     )

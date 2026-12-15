@@ -239,10 +239,23 @@ async def show_review(query, session_id: int, item_index: int) -> None:
             f"✅ Correct:     *{_esc(item.correct_option)}* — {_esc(item.correct_text)}\n"
         )
 
+        # Keyboard: wrong answers get an AI Explain button that returns to this
+        # same review page afterwards (callback carries the review index).
+        from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+        rows = []
+        if not item.is_correct:
+            rows.append([InlineKeyboardButton(
+                "🤖 Explain Answer",
+                callback_data=f"explain:{session_id}:{item.question_id}:{item_index}",
+            )])
+        rows.extend(review_navigation_keyboard(
+            session_id, item_index, len(review_items)
+        ).inline_keyboard)
+
         await query.edit_message_text(
             text=text,
             parse_mode=ParseMode.MARKDOWN_V2,
-            reply_markup=review_navigation_keyboard(session_id, item_index, len(review_items)),
+            reply_markup=InlineKeyboardMarkup(rows),
         )
 
     except Exception as exc:

@@ -31,6 +31,7 @@ EXAM_TIME_LIMIT_MINUTES = 30
 class ExamReviewItem:
     """One question's result for the post-exam review screen."""
     question_number: int
+    question_id: int
     question_text: str
     selected_option: Optional[str]
     selected_text: str
@@ -175,6 +176,7 @@ class ExamService(QuizService):
 
             review_items.append(ExamReviewItem(
                 question_number=i,
+                question_id=question.id,
                 question_text=question.question_text,
                 selected_option=selected,
                 selected_text=question.get_option_text(selected) if selected else "Not answered",

@@ -99,11 +99,12 @@ async def handle_callback_query(update: Update, context: ContextTypes.DEFAULT_TY
         await show_review(query, session_id, item_index)
 
     elif data.startswith("explain:"):
-        parts = data.split(":")           # ["explain", session_id, question_id]
+        parts = data.split(":")           # ["explain", session_id, question_id, (review_index?)]
         session_id = int(parts[1])
         question_id = int(parts[2])
+        review_index = int(parts[3]) if len(parts) > 3 else None
         from app.bot.handlers.explanation_handler import handle_explanation
-        await handle_explanation(query, session_id, question_id)
+        await handle_explanation(query, session_id, question_id, review_index=review_index)
 
     else:
         logger.warning("unknown_callback_data", data=data, user_id=user_id)
